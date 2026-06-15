@@ -1,1 +1,19 @@
-{}
+{
+    "Individuals": {
+        "Devices": {
+            "ApiErrors": {
+                "DEVICE_NOT_FOUND":         "Tracking device #{{ id }} was not found.",
+                "DEVICE_HAS_DEPLOYMENTS":   "Tracking device #{{ id }} cannot be deleted because it is associated with deployments.",
+                "MISSING_JSON_BODY":        "Tracking device data is missing or malformed.",
+                "VALIDATION_ERROR":         "Tracking device data is invalid. Please check the form.",
+                "INSUFFICIENT_PERMISSIONS": "You do not have the required permissions to modify this tracking device."
+            }
+        },
+        "ApiErrors": {
+            "MISSING_JSON_BODY":        "The request body is missing or invalid.",
+            "VALIDATION_ERROR":         "The submitted data is invalid. Please check the form.",
+            "INSUFFICIENT_PERMISSIONS": "You do not have the required permissions to perform this action.",
+            "UNKNOWN_ERROR":            "An unexpected error occurred."
+        }
+    }
+}
