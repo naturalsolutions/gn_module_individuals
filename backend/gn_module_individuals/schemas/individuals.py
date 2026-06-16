@@ -1,6 +1,7 @@
 from geonature.utils.env import db, ma
-from marshmallow import fields, validates, validates_schema, ValidationError
+from marshmallow import Schema, fields, validates, validates_schema, ValidationError
 from utils_flask_sqla.schema import SmartRelationshipsMixin
+from utils_flask_sqla_geo.schema import GeoAlchemyAutoSchema, GeoModelConverter, GeometryField
 
 from geonature.utils.schema import CruvedSchemaMixin
 from pypnnomenclature.utils import NomenclaturesConverter
@@ -8,10 +9,75 @@ from pypnnomenclature.models import TNomenclatures
 from pypnusershub.schemas import UserSchema
 from pypnusershub.db.models import User
 from geonature.core.gn_monitoring.models import TIndividuals
+from apptax.taxonomie.schemas import TaxrefSchema
 
 from .. import MODULE_CODE
 from ..models import TrackingDevices, IndividualDeployments
 from .utils import get_label
+
+
+class IndividualsMapConverter(NomenclaturesConverter, GeoModelConverter):
+    pass
+
+
+class IndividualsMapSchema(SmartRelationshipsMixin, GeoAlchemyAutoSchema):
+    class Meta:
+        model = TIndividuals
+        include_fk = False
+        load_instance = False
+        sqla_session = db.session
+        feature_id = "id_individual"
+        feature_geometry = "geom"
+        model_converter = IndividualsMapConverter
+        exclude = ("uuid_individual",)
+
+    geom = GeometryField(metadata={"exclude": True}, dump_only=True)
+    nom_vern = fields.Method("get_nom_vern", dump_only=True)
+
+    def get_nom_vern(self, obj):
+        return obj.taxon.nom_vern if obj.taxon else None
+
+
+class DeploymentsBaseSchema(Schema):
+    id_tracking_device = fields.Integer(dump_default=None)
+    marking_code = fields.String(dump_default=None)
+    install_date = fields.DateTime(format="%Y-%m-%d", dump_default=None)
+    removal_date = fields.DateTime(format="%Y-%m-%d", dump_default=None, allow_none=True)
+    nomenclature_deployment_type = fields.Method("get_type_label")
+    nomenclature_deployment_location = fields.Method("get_location_label")
+
+    def get_type_label(self, obj):
+        return get_label(obj.nomenclature_deployment_type)
+
+    def get_location_label(self, obj):
+        return get_label(obj.nomenclature_deployment_location)
+
+
+class IndividualsListSchema(CruvedSchemaMixin, SmartRelationshipsMixin, ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = TIndividuals
+        include_fk = True
+        load_instance = False
+        sqla_session = db.session
+        model_converter = NomenclaturesConverter
+        exclude = ("uuid_individual",)
+
+    __module_code__ = MODULE_CODE
+    __object_code__ = "INDIVIDUALS_INDIVIDUALS"
+
+    meta_create_date = fields.DateTime(format="%Y-%m-%d", dump_only=True)
+    meta_update_date = fields.DateTime(format="%Y-%m-%d", dump_only=True, allow_none=True)
+    taxref = ma.Nested(TaxrefSchema, attribute="taxon", dump_only=True)
+    digitiser_name = fields.Method("get_digitiser_name", dump_only=True)
+    deployments = fields.Method("get_deployments", dump_only=True)
+
+    def get_digitiser_name(self, obj):
+        if obj.digitiser:
+            return f"{obj.digitiser.prenom_role} {obj.digitiser.nom_role}"
+        return None
+
+    def get_deployments(self, obj):
+        return DeploymentsBaseSchema(many=True).dump(obj.deployments)
 
 
 class IndividualDeploymentsSchema(SmartRelationshipsMixin, ma.SQLAlchemyAutoSchema):
@@ -89,7 +155,7 @@ class IndividualDeploymentsSchema(SmartRelationshipsMixin, ma.SQLAlchemyAutoSche
 
     def get_deployment_location(self, obj):
         if obj.nomenclature_deployment_location:
-            returnget_label(obj.nomenclature_deployment_location)
+            return get_label(obj.nomenclature_deployment_location)
         return None
 
     def get_individual_name(self, obj):

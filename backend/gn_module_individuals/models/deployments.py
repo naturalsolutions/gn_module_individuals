@@ -134,6 +134,17 @@ class IndividualDeployments(DB.Model):
         lazy="select",
     )
 
+    @classmethod
+    def register_individual_backref(cls):
+        if not hasattr(TIndividuals, "deployments"):
+            TIndividuals.deployments = DB.relationship(
+                cls,
+                primaryjoin=cls.id_individual == TIndividuals.id_individual,
+                foreign_keys=[cls.id_individual],
+                lazy="select",
+                viewonly=True,
+            )
+
     def has_instance_permission(self, scope):
         if scope == 0:
             return False

@@ -5,7 +5,12 @@ from .devices import (
     TrackingDevicesDetailSchema,
 )
 from .deployments import DeploymentSummarySchema
-from .individuals import IndividualDeploymentsSchema
+from .individuals import (
+    DeploymentsBaseSchema,
+    IndividualDeploymentsSchema,
+    IndividualsListSchema,
+    IndividualsMapSchema,
+)
 
 # __all__ = [
 #     "DeploymentSummarySchema",

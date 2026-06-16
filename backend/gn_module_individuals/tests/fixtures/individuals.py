@@ -18,3 +18,32 @@ def individual(users):
         db.session.add(ind)
         db.session.flush()
     return ind
+
+
+@pytest.fixture
+def individuals(users):
+    cd_nom = db.session.scalar(select(Taxref.cd_nom).limit(1))
+    db_individuals = [
+        TIndividuals(
+            individual_name="Individu Actif Admin",
+            cd_nom=cd_nom,
+            active=True,
+            id_digitiser=users["admin_user"].id_role,
+        ),
+        TIndividuals(
+            individual_name="Individu Inactif Admin",
+            cd_nom=cd_nom,
+            active=False,
+            id_digitiser=users["admin_user"].id_role,
+        ),
+        TIndividuals(
+            individual_name="Individu Actif Self",
+            cd_nom=cd_nom,
+            active=True,
+            id_digitiser=users["self_user"].id_role,
+        ),
+    ]
+    with db.session.begin_nested():
+        db.session.add_all(db_individuals)
+        db.session.flush()
+    return db_individuals
