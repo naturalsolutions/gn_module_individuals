@@ -1,1 +1,39 @@
-{}
+{
+  "Individuals": {
+    "NavigationTabs": {
+      "Individuals": "Individuals",
+      "Observations": "Observations",
+      "Captures": "Captures",
+      "TrackingDevices": "Tracking devices"
+    },
+    "Individuals": {
+      "Fields": {
+        "id_individual": "Individual ID",
+        "individual_name": "Name",
+        "cd_nom": "CD nom",
+        "active": "Active",
+        "id_digitiser": "Digitiser ID",
+        "digitiser_name": "Digitiser",
+        "taxref": "Taxon",
+        "nom_vern": "Vernacular name",
+        "id_nomenclature_sex": "Sex",
+        "nomenclature_sex": "Sex",
+        "meta_create_date": "Creation date",
+        "meta_update_date": "Update date",
+        "deployments": "Deployments"
+      }
+    },
+    "Actions": {
+      "Add": "Add",
+      "Validate": "Validate",
+      "Cancel": "Cancel",
+      "Back": "Back",
+      "Delete": "Delete",
+      "Summary": "Show / hide summary",
+      "Informations": "Details",
+      "Edit": "Edit",
+      "Download": "Download",
+      "Save": "Save"
+    }
+  }
+}

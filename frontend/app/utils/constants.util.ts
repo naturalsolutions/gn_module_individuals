@@ -28,3 +28,5 @@ export const DEVICE_FORM_CONSTRAINTS = {
 }
 
 export const DEVICES_DEFAULT_SORT = { prop: "meta_create_date", dir: "asc" }
+
+export const INDIVIDUALS_DEFAULT_SORT = { prop: "id_individual", dir: "asc" }

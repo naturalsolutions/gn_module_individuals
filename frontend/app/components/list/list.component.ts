@@ -1,6 +1,14 @@
-import { ViewEncapsulation, Component, OnInit, ViewChild, 
-  AfterViewInit, EventEmitter, Output, Input, TemplateRef,
-  HostListener
+import {
+  ViewEncapsulation,
+  Component,
+  OnInit,
+  ViewChild,
+  AfterViewInit,
+  EventEmitter,
+  Output,
+  Input,
+  TemplateRef,
+  HostListener,
 } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute } from '@angular/router';
@@ -14,7 +22,7 @@ import { ConfigService } from '@geonature/services/config.service';
 import { ModuleService } from '@geonature/services/module.service';
 
 import { CONTENT_CONFIG, DATA_TABLE_CONFIG } from '../../utils/constants.util';
-import { calcContentHeight, calcRowNumber} from '../../utils/functions.utils';
+import { calcContentHeight, calcRowNumber } from '../../utils/functions.utils';
 import { Column, PaginatedItemCollection } from '../../models/common.models';
 
 @Component({
@@ -25,19 +33,26 @@ import { Column, PaginatedItemCollection } from '../../models/common.models';
 })
 export class ListComponent implements OnInit, AfterViewInit {
   // ViewChild : To be visible dynamicaly in the parent component linked with the #dataTable reference in the child template
-  @ViewChild("dataTable") dataTable: DatatableComponent | undefined;
+  @ViewChild('dataTable') dataTable: DatatableComponent | undefined;
   @Output() pagination: EventEmitter<any> = new EventEmitter();
   @Output() sort: EventEmitter<any> = new EventEmitter();
   @Output() rows: EventEmitter<any> = new EventEmitter();
   @Output() select: EventEmitter<any> = new EventEmitter();
   @Input() availableColumnsParams!: Record<keyof any, true>;
   @Input() displayedColumnsParams: string[] = [];
-  @Input() dataTable$: Observable<PaginatedItemCollection<unknown>> = new Observable<PaginatedItemCollection<unknown>>();
+  @Input() dataTable$: Observable<PaginatedItemCollection<unknown>> = new Observable<
+    PaginatedItemCollection<unknown>
+  >();
   @Input() sorts: Array<Object> = [];
-  @Input() idName: string = "";
+  @Input() idName: string = '';
   @Input() summaryTemplate!: TemplateRef<any>;
-  @Input() objectName: string = "";
-  
+  @Input() objectName: string = '';
+  @Input() translationPrefix: string = 'Individuals.Devices.Fields';
+  @Input() selected: unknown[] = [];
+  @Input() showActionButtons: boolean = true;
+  @Input() showRowActions: boolean = true;
+  @Input() enableSummary: boolean = true;
+
   private _resizeWindow$ = new Subject<void>();
   public contentHeight: number = CONTENT_CONFIG.MIN_HEIGHT;
   public rowHeight: number = DATA_TABLE_CONFIG.TABLE_ROW_HEIGHT;
@@ -47,83 +62,86 @@ export class ListComponent implements OnInit, AfterViewInit {
   public displayedColumns!: Column<undefined>[];
   public availableColumns!: Column<undefined>[];
   public moduleName: string = this._moduleService.currentModule.module_url;
+  public rowIdentity = (row: Record<string, unknown>): unknown => row?.[this.idName];
 
   constructor(
     public config: ConfigService,
     private _translate: TranslateService,
     private _activatedRoute: ActivatedRoute,
-    private _moduleService: ModuleService,
+    private _moduleService: ModuleService
   ) {}
 
-  ngOnInit() : void {
-    this._activatedRoute.data.subscribe(({data}) => {
-      this.dataTable$ = of(data);
+  ngOnInit(): void {
+    this._activatedRoute.data.subscribe(({ data }) => {
+      if (data) {
+        this.dataTable$ = of(data);
+      }
     });
 
     // Columns initialization with prop and empty name, to be filled with translations after
-    this.availableColumns = (Object.keys(this.availableColumnsParams) as (keyof undefined)[])
-      .map(prop => ({ prop, name: '' }));
-    
-    this.displayedColumns = this.availableColumns.filter(column =>
-       this.displayedColumnsParams.includes(column.prop)
+    this.availableColumns = (Object.keys(this.availableColumnsParams) as (keyof undefined)[]).map(
+      (prop) => ({ prop, name: '' })
+    );
+
+    this.displayedColumns = this.availableColumns.filter((column) =>
+      this.displayedColumnsParams.includes(column.prop)
     );
 
     // // Build an array of translation observables for each column name
     const translateTab$ = this.availableColumns.map(
-        // An observable is returned which emits the translation of this key
-        column => this._translate.get(`Individuals.Devices.Fields.${column.prop}`)
+      // An observable is returned which emits the translation of this key
+      (column) => this._translate.get(`${this.translationPrefix}.${column.prop}`)
     );
 
-    // Translation with CombineLatest will wait for all translations to be loaded before updating 
+    // Translation with CombineLatest will wait for all translations to be loaded before updating
     // the column names, avoiding multiple updates and ensuring all names are translated at once.
-    combineLatest(translateTab$)
-      .subscribe(translations => {
-        this.availableColumns = this.availableColumns.map((col, index) => ({
-          ...col,
-          name: translations[index]
-        }));
-        
-        // Update displayedColumns with the translated names
-        this.displayedColumns = this.displayedColumns.map(col =>
-          ({ ...col, name: this.availableColumns.find(c => c.prop === col.prop)?.name || '' })
-        );
-      });
+    combineLatest(translateTab$).subscribe((translations) => {
+      this.availableColumns = this.availableColumns.map((col, index) => ({
+        ...col,
+        name: translations[index],
+      }));
 
-    this._resizeWindow$
-      .pipe(debounceTime(300))
-      .subscribe(() => {
-        this.contentHeight = calcContentHeight();
-        this.nbRowsToDisplay = calcRowNumber(this.contentHeight);
-        this.sendRowNumber();
-      });
+      // Update displayedColumns with the translated names
+      this.displayedColumns = this.displayedColumns.map((col) => ({
+        ...col,
+        name: this.availableColumns.find((c) => c.prop === col.prop)?.name || '',
+      }));
+    });
+
+    this._resizeWindow$.pipe(debounceTime(300)).subscribe(() => {
+      this.contentHeight = calcContentHeight();
+      this.nbRowsToDisplay = calcRowNumber(this.contentHeight);
+      this.sendRowNumber();
+    });
   }
 
-  ngAfterViewInit() : void {
-  }
+  ngAfterViewInit(): void {}
 
   // Listen to window resize event to recalculate the content height and resize the map
   @HostListener('window:resize', ['$event'])
-  onResize($event: any) : void {
+  onResize($event: any): void {
     this._resizeWindow$.next();
   }
 
-  onPage($event: any) : void {
+  onPage($event: any): void {
     this.pagination.emit($event);
   }
 
-  onSort($event: any) : void {
+  onSort($event: any): void {
     this.sort.emit($event);
+  }
+
+  onSelect($event: any): void {
+    this.select.emit($event);
   }
 
   sendRowNumber() {
     this.rows.emit(this.nbRowsToDisplay);
   }
 
-  toggleExpandRow(row: any) : void {
+  toggleExpandRow(row: any): void {
     if (this.dataTable) {
       this.dataTable.rowDetail.toggleExpandRow(row);
     }
   }
 }
-
-

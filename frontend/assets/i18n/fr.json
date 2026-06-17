@@ -6,6 +6,23 @@
             "Captures": "Captures",
             "TrackingDevices": "Dispositifs de suivi"
         },
+        "Individuals": {
+            "Fields": {
+                "id_individual" : "ID individu",
+                "individual_name" : "Nom",
+                "cd_nom" : "CD nom",
+                "active" : "Actif",
+                "id_digitiser" : "ID digitaliseur",
+                "digitiser_name" : "Digitaliseur",
+                "taxref" : "Taxon",
+                "nom_vern" : "Nom vernaculaire",
+                "id_nomenclature_sex" : "Sexe",
+                "nomenclature_sex" : "Sexe",
+                "meta_create_date" : "Date de création",
+                "meta_update_date" : "Date de mise à jour",
+                "deployments" : "Déploiements"
+            }
+        },
         "Devices": {
             "Fields": {
                 "id_tracking_device" : "ID du dispositif",
@@ -82,6 +99,7 @@
             "Summary" : "Afficher / Cacher le résumé",
             "Informations" : "Détail complet",
             "Edit" : "Modifier",
+            "Download" : "Télécharger",
             "Save" : "Enregistrer"
         }
     }

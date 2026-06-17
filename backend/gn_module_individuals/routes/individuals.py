@@ -64,11 +64,36 @@ def _apply_filters(query, filters):
     return query
 
 
-def _ordered(query):
-    return query.order_by(TIndividuals.id_individual.asc())
+def _parse_sort(args):
+    direction = args.get("dir", "asc", type=str).lower()
+    if direction not in ("asc", "desc"):
+        raise BadRequest("dir must be asc or desc")
+    return {
+        "prop": args.get("prop", "id_individual", type=str),
+        "dir": direction,
+    }
 
 
-def _build_individuals_query(scope, filters, *, eager_load=True):
+def _sort_expression(sort):
+    sort_columns = {
+        "id_individual": TIndividuals.id_individual,
+        "individual_name": TIndividuals.individual_name,
+        "cd_nom": TIndividuals.cd_nom,
+        "active": TIndividuals.active,
+        "id_digitiser": TIndividuals.id_digitiser,
+        "meta_create_date": TIndividuals.meta_create_date,
+        "meta_update_date": TIndividuals.meta_update_date,
+    }
+    column = sort_columns.get(sort["prop"], TIndividuals.id_individual)
+    expression = column.desc() if sort["dir"] == "desc" else column.asc()
+    return expression, TIndividuals.id_individual.asc()
+
+
+def _ordered(query, sort):
+    return query.order_by(*_sort_expression(sort))
+
+
+def _build_individuals_query(scope, filters, sort, *, eager_load=True):
     query = select(TIndividuals)
     options = []
     if eager_load:
@@ -88,7 +113,7 @@ def _build_individuals_query(scope, filters, *, eager_load=True):
         query = query.options(*options)
     query = _apply_filters(query, filters)
     query = TIndividuals.filter_by_scope(query, scope)
-    return _ordered(query)
+    return _ordered(query, sort)
 
 
 def _assign_temporary_geoms(individuals):
@@ -128,10 +153,11 @@ def _pagination_payload(paginated, schema):
 @permissions.check_cruved_scope("R", get_scope=True, module_code=MODULE_CODE)
 def list_individuals(scope):
     filters = _parse_filters(request.args)
+    sort = _parse_sort(request.args)
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 20, type=int)
 
-    query = _build_individuals_query(scope, filters)
+    query = _build_individuals_query(scope, filters, sort)
     paginated = db.paginate(query, page=page, per_page=per_page, error_out=False)
     schema = IndividualsListSchema(many=True, only=["+taxref", "+nomenclature_sex", "+cruved"])
     return jsonify(_pagination_payload(paginated, schema))
@@ -142,7 +168,8 @@ def list_individuals(scope):
 @permissions.check_cruved_scope("R", get_scope=True, module_code=MODULE_CODE)
 def individuals_map(scope):
     filters = _parse_filters(request.args)
-    query = _build_individuals_query(scope, filters)
+    sort = {"prop": "id_individual", "dir": "asc"}
+    query = _build_individuals_query(scope, filters, sort)
     query = query.where(temporary_individual_geom_expression().isnot(None))
     individuals = db.session.scalars(query).unique().all()
     _assign_temporary_geoms(individuals)
@@ -165,15 +192,16 @@ def individuals_map(scope):
 @permissions.check_cruved_scope("R", get_scope=True, module_code=MODULE_CODE)
 def individual_page(id_individual, scope):
     filters = _parse_filters(request.args)
+    sort = _parse_sort(request.args)
     per_page = request.args.get("per_page", 20, type=int)
     if per_page < 1:
         raise BadRequest("per_page must be greater than 0")
 
-    query = _build_individuals_query(scope, filters, eager_load=False)
+    query = _build_individuals_query(scope, filters, sort, eager_load=False)
     ranked = (
         query.with_only_columns(
             TIndividuals.id_individual,
-            func.row_number().over(order_by=(TIndividuals.id_individual.asc(),)).label("rank"),
+            func.row_number().over(order_by=_sort_expression(sort)).label("rank"),
         )
         .order_by(None)
         .subquery()
