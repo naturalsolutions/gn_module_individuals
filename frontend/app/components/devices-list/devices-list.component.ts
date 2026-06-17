@@ -9,7 +9,11 @@ import { Device, DEVICE_COLUMNS } from '../../models/devices.models';
 import { Sort, PaginatedItemCollection, APIParamsPagination } from '../../models/common.models';
 
 import { DevicesService } from '../../services/devices.service';  
-import { DEVICES_DEFAULT_SORT, DATA_TABLE_CONFIG } from '../../utils/constants.util';
+import {
+  DEVICES_DEFAULT_DISPLAYED_COLUMNS,
+  DEVICES_DEFAULT_SORT,
+  DATA_TABLE_CONFIG,
+} from '../../utils/constants.util';
 
 @Component({
   selector: 'gn-individuals-devices-list',
@@ -37,7 +41,10 @@ export class DevicesListComponent implements OnInit, AfterViewInit {
        this.dataTable$ = of(data);
     });
 
-    this.displayedColumnsParams = this._config.INDIVIDUALS?.DEVICES?.DEFAULT_DISPLAYED_COLUMNS?? [];
+    const configuredColumns = this._config.INDIVIDUALS?.DEVICES?.DEFAULT_DISPLAYED_COLUMNS ?? [];
+    this.displayedColumnsParams = configuredColumns.length
+      ? configuredColumns
+      : DEVICES_DEFAULT_DISPLAYED_COLUMNS;
   }
 
   ngAfterViewInit() : void {}
@@ -45,7 +52,7 @@ export class DevicesListComponent implements OnInit, AfterViewInit {
   onPage($event: any) : void {
     let params: APIParamsPagination = {
         page: Number($event.offset ?? 0) + 1,
-        per_page: Number($event.limit ?? this._config.INDIVIDUALS.DEVICES.DEFAULT_PAGE_SIZE),
+        per_page: Number($event.limit ?? DATA_TABLE_CONFIG.PER_PAGE_OPTION),
         prop: this.sorts[0].prop,
         dir: this.sorts[0].dir,
     };
@@ -76,5 +83,4 @@ export class DevicesListComponent implements OnInit, AfterViewInit {
     this.dataTable$ = this._devicesService.getDevices(params);
   } 
 }
-
 

@@ -5,7 +5,10 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ConfigService } from '@geonature/services/config.service';
 
-import { DATA_TABLE_CONFIG } from '../../utils/constants.util';
+import {
+  DATA_TABLE_CONFIG,
+  DEVICES_DEFAULT_DEPLOY_DISPLAYED_COLUMNS,
+} from '../../utils/constants.util';
 import { Device } from '../../models/devices.models';
 import { Deployment } from '../../models/deployments.models';
 import { Column } from '../../models/common.models';
@@ -20,6 +23,8 @@ export class DevicesInfoComponent implements OnInit, AfterViewInit {
   public dataTable$: Observable<Device> = new Observable<Device>();
   public deploymentsColumns: Column<Deployment>[] = [];
   public rowHeight: number = DATA_TABLE_CONFIG.TABLE_ROW_HEIGHT;
+  public columnWidth: number = DATA_TABLE_CONFIG.COLUMN_WIDTH;
+  public columnMinWidth: number = DATA_TABLE_CONFIG.COLUMN_MIN_WIDTH;
 
   constructor(
     private _config: ConfigService,
@@ -34,7 +39,11 @@ export class DevicesInfoComponent implements OnInit, AfterViewInit {
 
       // If they're deployments to display, create the columns table for ngx-datatable with translated fields
       if (data.deployments.length > 0) {
-        const props = this._config.INDIVIDUALS.DEVICES.DEFAULT_DEPLOY_DISPLAYED_COLUMNS as (keyof Deployment)[];
+        const configuredColumns =
+          this._config.INDIVIDUALS?.DEVICES?.DEFAULT_DEPLOY_DISPLAYED_COLUMNS ?? [];
+        const props = (configuredColumns.length
+          ? configuredColumns
+          : DEVICES_DEFAULT_DEPLOY_DISPLAYED_COLUMNS) as (keyof Deployment)[];
 
         forkJoin(
           props.map(
@@ -44,6 +53,8 @@ export class DevicesInfoComponent implements OnInit, AfterViewInit {
           this.deploymentsColumns = props.map((prop, name) => ({
             prop: prop,
             name: translations[name],
+            width: this.columnWidth,
+            minWidth: this.columnMinWidth,
             sortable: false,
           }));
         });
@@ -65,5 +76,3 @@ export class DevicesInfoComponent implements OnInit, AfterViewInit {
   ngAfterViewInit() : void {
   }
 }
-
-

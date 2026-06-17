@@ -54,7 +54,8 @@
         <p *ngIf="dataTable[field].length > 0">
           <ngx-datatable
             class="material striped margin-top-xs table-size expandable"
-            [columnMode]="'force'"
+            [columnMode]="'standard'"
+            [scrollbarH]="true"
             [columns]="deploymentsColumns"
             [rowHeight]="rowHeight"
             [headerHeight]="rowHeight + 10"

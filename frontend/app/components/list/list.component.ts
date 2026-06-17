@@ -58,6 +58,8 @@ export class ListComponent implements OnInit, AfterViewInit {
   public rowHeight: number = DATA_TABLE_CONFIG.TABLE_ROW_HEIGHT;
   public nbRowsToDisplay: number = DATA_TABLE_CONFIG.PER_PAGE_OPTION;
   public actionColumnsWidth: number = DATA_TABLE_CONFIG.ACTION_COLUMNS_WIDTH;
+  public columnWidth: number = DATA_TABLE_CONFIG.COLUMN_WIDTH;
+  public columnMinWidth: number = DATA_TABLE_CONFIG.COLUMN_MIN_WIDTH;
   public columnMaxWidth: number = DATA_TABLE_CONFIG.COLUMN_MAX_WIDTH;
   public displayedColumns!: Column<undefined>[];
   public availableColumns!: Column<undefined>[];

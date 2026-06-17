@@ -30,7 +30,8 @@
       *ngIf="dataTable$ | async as dataTable"
       #dataTable
       class="material striped margin-top-xs table-size expandable"
-      [columnMode]="'force'"
+      [columnMode]="'standard'"
+      [scrollbarH]="true"
       [columns]="displayedColumns"
       [rowHeight]="rowHeight"
       [headerHeight]="rowHeight + 10"
@@ -161,13 +162,18 @@
         *ngFor="let col of displayedColumns"
         [name]="col.name"
         [prop]="col.prop"
+        [width]="columnWidth"
+        [minWidth]="columnMinWidth"
       >
         <ng-template
           ngx-datatable-cell-template
           let-row="row"
           maxWidth="columnMaxWidth"
         >
-          <span>
+          <span
+            class="datatable-cell-value"
+            matTooltip="{{ row[col.prop] || '-' }}"
+          >
             {{ row[col.prop] || '-' }}
           </span>
         </ng-template>
