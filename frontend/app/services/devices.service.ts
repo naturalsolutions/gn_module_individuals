@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { ConfigService } from '@geonature/services/config.service';
 import { ModuleService } from '@geonature/services/module.service';
@@ -48,6 +48,10 @@ export class DevicesService {
   createOrUpdateDevice(device: any, formAction: string, id: number | null = null, params: Record<string, string> = {}): Observable<Device> {
     params['format'] = 'json';
 
+    // Désactive l'interceptor global (MyCustomInterceptor) pour que le composant
+    // puisse afficher un toast traduit à partir du code d'erreur backend.
+    const headers = new HttpHeaders({ 'not-to-handle': 'true' });
+
     // Map form to Dto
     let payload: CreateDeviceDto | UpdateDeviceDto = {
       id_nomenclature_device_type: device.id_nomenclature_device_type.id_nomenclature,
@@ -64,10 +68,10 @@ export class DevicesService {
       };
     }
     if (formAction === "ADD") {
-      return this._http.post<Device>(`${this._OBJECT_API}`,payload,{params: params});
+      return this._http.post<Device>(`${this._OBJECT_API}`, payload, { params, headers });
     }
     else {
-      return this._http.put<Device>(`${this._OBJECT_API}/${id}`,payload,{params: params});
+      return this._http.put<Device>(`${this._OBJECT_API}/${id}`, payload, { params, headers });
     }
   }
 }

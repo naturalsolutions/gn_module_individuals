@@ -18,6 +18,7 @@ import { routes } from './module.routes';
 import { MainComponent } from './components/main/main.component';
 import { DevicesService } from './services/devices.service';
 import { NomenclaturesService } from './services/nomenclature.service';
+import { ApiErrorHandlerService } from './services/api-error-handler.service';
 import { DevicesResolver, DeviceResolver } from './resolvers/devices.resolver';
 import { MapListComponent } from './components/map-list/map-list.component';
 import { ListComponent } from './components/list/list.component';
@@ -65,6 +66,7 @@ export function createTranslateLoader(http: HttpClient, config: cs) {
     DevicesResolver,
     DeviceResolver,
     NomenclaturesService,
+    ApiErrorHandlerService,
   ],
 })
 export class GeonatureModule {

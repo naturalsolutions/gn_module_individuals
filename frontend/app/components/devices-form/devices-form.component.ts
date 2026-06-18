@@ -11,6 +11,7 @@ import { Device } from '../../models/devices.models';
 import { DEVICE_FORM_CONSTRAINTS } from '../../utils/constants.util';
 import { DevicesService } from '../../services/devices.service';
 import { NomenclaturesService } from '../../services/nomenclature.service';
+import { ApiErrorHandlerService } from '../../services/api-error-handler.service';
 
 @Component({
   selector: 'gn-individuals-devices-form',
@@ -34,7 +35,8 @@ export class DevicesFormComponent implements OnInit, AfterViewInit {
     private _fb: FormBuilder,
     public nomenclatureService: NomenclaturesService,
     private _service: DevicesService,
-    private _location: Location
+    private _location: Location,
+    private _errorHandler: ApiErrorHandlerService,
   ) {}
 
   ngOnInit() : void {
@@ -104,15 +106,17 @@ export class DevicesFormComponent implements OnInit, AfterViewInit {
     const device = this.form.getRawValue();
 
     this._service.createOrUpdateDevice(device, this.formAction, this.deviceId).subscribe({
-      next: (res) => {
-        this._commonService.translateToaster('info', this.formAction === 'ADD' ? 'Individuals.Devices.Messages.Added' : 'Individuals.Devices.Messages.Edited', {id: this.deviceId});
+      next: (_res) => {
+        const successKey = this.formAction === 'ADD'
+          ? 'Individuals.Devices.Messages.Added'
+          : 'Individuals.Devices.Messages.Edited';
+        this._commonService.translateToaster('info', successKey, { id: this.deviceId });
         this.form.markAsPristine();
         this._location.back();
       },
       error: (err) => {
-          const msg = err.name + ':' + err.message || JSON.stringify(err);
-          this._commonService.translateToaster('error', this.formAction === 'ADD' ? 'Individuals.Devices.Errors.AddedNOK' : 'Individuals.Devices.Errors.EditedNOK', {id: this.deviceId, error: msg });
-      }
+        this._errorHandler.handleHttpError(err, { id: this.deviceId }, 'Individuals.Devices.ApiErrors');
+      },
     });
   }
 }

@@ -1,11 +1,10 @@
-from geonature.utils.json import pagination_schema, MyJSONProvider
-from sqlalchemy.dialects import postgresql
-from sqlalchemy.orm import joinedload, selectinload
+import json
 
 from flask import request, jsonify, g, make_response
 from marshmallow import EXCLUDE, ValidationError
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from werkzeug.exceptions import Forbidden, NotFound, BadRequest, Conflict
+from sqlalchemy.orm import joinedload, selectinload
 
 from geonature.core.gn_permissions import decorators as permissions
 from geonature.core.gn_permissions.decorators import login_required
@@ -23,6 +22,8 @@ from ..schemas import (
 from ..models import TrackingDevices, IndividualDeployments
 
 from ..blueprint import blueprint
+from ..errors import IndividualsAPIError, DeviceErrorCode
+
 
 
 @blueprint.route("/devices/<int(signed=True):id_tracking_device>", methods=["GET"])
@@ -44,7 +45,11 @@ def device(id_tracking_device, scope):
     device = db.session.execute(query).unique().scalar_one_or_none()
 
     if device is None:
-        raise NotFound(f"Le matériel de suivi {id_tracking_device} n'a pas été trouvé")
+        raise IndividualsAPIError(
+            DeviceErrorCode.DEVICE_NOT_FOUND,
+            f"Tracking device with id {id_tracking_device} was not found.",
+            404,
+        )
 
     return TrackingDevicesDetailSchema(only=["nomenclature_device_type", "referer", "+cruved"]).dump(device)
 
@@ -115,13 +120,21 @@ def create_device(scope):
     data = request.get_json()
 
     if not data:
-        raise BadRequest("Corps de requête JSON manquant.")
+        raise IndividualsAPIError(
+            DeviceErrorCode.MISSING_JSON_BODY,
+            "Missing JSON request body.",
+            400,
+        )
 
     schema = TrackingDevicesWriteSchema(exclude=("deployments",), unknown=EXCLUDE)
     try:
         device = schema.load(data)
     except ValidationError as e:
-        raise BadRequest(e.messages)
+        raise IndividualsAPIError(
+            DeviceErrorCode.VALIDATION_ERROR,
+            f"Validation failed: {json.dumps(e.messages)}",
+            400,
+        )
 
     device.id_digitiser = g.current_user.id_role
 
@@ -138,22 +151,37 @@ def create_device(scope):
 def update_device(id_tracking_device, scope):
     device = db.session.get(TrackingDevices, id_tracking_device)
     if device is None:
-        raise NotFound(f"Le matériel de suivi {id_tracking_device} n'a pas été trouvé")
+        raise IndividualsAPIError(
+            DeviceErrorCode.DEVICE_NOT_FOUND,
+            f"Tracking device with id {id_tracking_device} was not found.",
+            404,
+        )
 
     data = request.get_json()
 
     if not data:
-        raise BadRequest("Corps de requête JSON manquant.")
+        raise IndividualsAPIError(
+            DeviceErrorCode.MISSING_JSON_BODY,
+            "Missing JSON request body.",
+            400,
+        )
+
     if not device.has_instance_permission(scope):
-        raise Forbidden(
-            f"Vous n'avez pas la permission de mettre à jour le dispositif {id_tracking_device} "
+        raise IndividualsAPIError(
+            DeviceErrorCode.INSUFFICIENT_PERMISSIONS,
+            f"You do not have permission to update device {id_tracking_device}.",
+            403,
         )
 
     schema = TrackingDevicesWriteSchema(unknown=EXCLUDE)
     try:
         device = schema.load(data, instance=device)
     except ValidationError as e:
-        raise BadRequest(e.messages)
+        raise IndividualsAPIError(
+            DeviceErrorCode.VALIDATION_ERROR,
+            f"Validation failed: {json.dumps(e.messages)}",
+            400,
+        )
 
     device.id_digitiser = g.current_user.id_role
 
@@ -168,16 +196,23 @@ def update_device(id_tracking_device, scope):
 def delete_device(id_tracking_device, scope):
     device = db.session.get(TrackingDevices, id_tracking_device)
     if device is None:
-        raise NotFound(f"Le matériel de suivi {id_tracking_device} n'a pas été trouvé")
-
-    has_deployments = db.session.scalar(
-        db.select(
-            db.exists().where(IndividualDeployments.id_tracking_device == id_tracking_device)
+        raise IndividualsAPIError(
+            DeviceErrorCode.DEVICE_NOT_FOUND,
+            f"Tracking device with id {id_tracking_device} was not found.",
+            404,
         )
+
+    deployment_count = db.session.scalar(
+        db.select(func.count())
+        .select_from(IndividualDeployments)
+        .where(IndividualDeployments.id_tracking_device == id_tracking_device)
     )
-    if has_deployments:
-        raise Conflict(
-            "Ce dispositif ne peut pas être supprimé car il est associé à des déploiements."
+    if deployment_count:
+        raise IndividualsAPIError(
+            DeviceErrorCode.DEVICE_HAS_DEPLOYMENTS,
+            "This device cannot be deleted because it is associated with deployments.",
+            409,
+            params={"id": id_tracking_device, "nb": deployment_count},
         )
 
     db.session.delete(device)
