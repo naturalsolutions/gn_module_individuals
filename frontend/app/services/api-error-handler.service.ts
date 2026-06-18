@@ -8,6 +8,7 @@ import { CommonService } from '@geonature_common/service/common.service';
 export interface ApiError {
   name: string;
   description: string;
+  params?: Record<string, unknown>;
 }
 
 /**
@@ -45,9 +46,10 @@ export class ApiErrorHandlerService {
     entityPrefix?: string,
   ): void {
     const apiError = this._extractApiError(err);
+    const mergedParams = { ...(apiError?.params ?? {}), ...params };
     const code     = apiError?.name ?? 'UNKNOWN_ERROR';
-    const key      = this._resolveKey(code, params, entityPrefix);
-    this._commonService.translateToaster('error', key, params);
+    const key      = this._resolveKey(code, mergedParams, entityPrefix);
+    this._commonService.translateToaster('error', key, mergedParams);
   }
 
   private _resolveKey(

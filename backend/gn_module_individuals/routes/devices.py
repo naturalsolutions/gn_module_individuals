@@ -1,8 +1,8 @@
-from sqlalchemy.orm import joinedload, selectinload
 import json
 
 from flask import request, jsonify, g, make_response
 from marshmallow import EXCLUDE, ValidationError
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
 
@@ -202,16 +202,17 @@ def delete_device(id_tracking_device, scope):
             404,
         )
 
-    has_deployments = db.session.scalar(
-        db.select(
-            db.exists().where(IndividualDeployments.id_tracking_device == id_tracking_device)
-        )
+    deployment_count = db.session.scalar(
+        db.select(func.count())
+        .select_from(IndividualDeployments)
+        .where(IndividualDeployments.id_tracking_device == id_tracking_device)
     )
-    if has_deployments:
+    if deployment_count:
         raise IndividualsAPIError(
             DeviceErrorCode.DEVICE_HAS_DEPLOYMENTS,
             "This device cannot be deleted because it is associated with deployments.",
             409,
+            params={"id": id_tracking_device, "nb": deployment_count},
         )
 
     db.session.delete(device)

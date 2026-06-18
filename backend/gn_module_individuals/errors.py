@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Dict, Optional
 
 from flask import jsonify
 
@@ -26,13 +27,24 @@ class IndividualsAPIError(Exception):
     défaut, affiché tel quel si aucune traduction n'est disponible.
     """
 
-    def __init__(self, code: DeviceErrorCode, description: str, status: int = 400) -> None:
+    def __init__(
+        self,
+        code: DeviceErrorCode,
+        description: str,
+        status: int = 400,
+        params: Optional[Dict[str, object]] = None,
+    ) -> None:
         self.error_code = code
         self.description = description
         self.status = status
+        self.params = params or {}
         super().__init__(description)
 
 
 def handle_individuals_error(error: IndividualsAPIError):
     """Sérialiseur Flask enregistré sur le blueprint individuals."""
-    return jsonify({"name": error.error_code.value, "description": error.description}), error.status
+    return jsonify({
+        "name": error.error_code.value,
+        "description": error.description,
+        "params": error.params,
+    }), error.status

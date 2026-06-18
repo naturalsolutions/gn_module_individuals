@@ -3,7 +3,7 @@
         "Devices": {
             "ApiErrors": {
                 "DEVICE_NOT_FOUND":         "Tracking device #{{ id }} was not found.",
-                "DEVICE_HAS_DEPLOYMENTS":   "Tracking device #{{ id }} cannot be deleted because it is associated with deployments.",
+                "DEVICE_HAS_DEPLOYMENTS":   "Tracking device #{{ id }} cannot be deleted because it is associated with {{ nb }} deployments.",
                 "MISSING_JSON_BODY":        "Tracking device data is missing or malformed.",
                 "VALIDATION_ERROR":         "Tracking device data is invalid. Please check the form.",
                 "INSUFFICIENT_PERMISSIONS": "You do not have the required permissions to modify this tracking device."

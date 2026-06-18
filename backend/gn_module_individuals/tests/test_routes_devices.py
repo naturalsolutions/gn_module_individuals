@@ -478,3 +478,5 @@ class TestDeleteDevice:
         payload = r.get_json()
         assert payload.get("name") == DeviceErrorCode.DEVICE_HAS_DEPLOYMENTS
         assert "description" in payload
+        assert payload.get("params", {}).get("id") == device_with_deployment.id_tracking_device
+        assert payload.get("params", {}).get("nb") == 1
