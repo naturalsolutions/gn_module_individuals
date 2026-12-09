@@ -133,11 +133,15 @@
         let-row="row"
       >
         <button
-          class="btn btn-row fa fa-info-circle"
+          class="btn btn-row"
+          data-qa="open-details"
+          [attr.aria-label]="'Individuals.Actions.Informations' | translate"
           matTooltip="{{ 'Individuals.Actions.Informations' | translate }}"
           (click)="onInfo(row)"
           [disabled]="false"
-        ></button>
+        >
+          <mat-icon>info</mat-icon>
+        </button>
       </ng-template>
     </ngx-datatable-column>
     <ngx-datatable-column

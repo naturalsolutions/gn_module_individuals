@@ -33,6 +33,7 @@
       </label>
       <input
         type="text"
+        data-qa="individual-name"
         class="form-control form-control-sm"
         [formControl]="$any(form.get('individual_name'))"
         [maxlength]="formConstraints['individual_name'].maxLength"

@@ -1,0 +1,11 @@
+{
+  "examplePassword": "individuals-cypress-example-only",
+  "taxon": 61098,
+  "readerRecord": "Cypress Bouquetin Lecteur",
+  "contributorRecord": "Cypress Bouquetin Contributeur",
+  "accounts": {
+    "noModule": "e2e_individuals_no_module",
+    "reader": "e2e_individuals_reader",
+    "contributor": "e2e_individuals_contributor"
+  }
+}
