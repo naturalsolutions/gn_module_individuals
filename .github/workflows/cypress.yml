@@ -1,0 +1,136 @@
+name: Cypress E2E
+
+on:
+  pull_request:
+    branches: [master, develop]
+  push:
+    branches: [master, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  individuals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GEONATURE_CONFIG_FILE: ${{ github.workspace }}/ci-geonature/config/test_config.toml
+      GEONATURE_SQLALCHEMY_DATABASE_URI: postgresql://geonatadmin:geonatadmin@127.0.0.1:5432/geonature_individuals_e2e
+      API_ENDPOINT: http://127.0.0.1:8000/
+
+    services:
+      postgres:
+        image: ghcr.io/pnx-si/geonature-db:2.15.4
+        env:
+          POSTGRES_DB: geonature2db
+          POSTGRES_USER: geonatadmin
+          POSTGRES_PASSWORD: geonatadmin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd 'pg_isready -h 127.0.0.1 -U geonatadmin -d geonature2db'
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd 'redis-cli ping'
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # The Individuals gitlink predates UserSafeSchema, required by the module.
+      - name: Checkout the compatible GeoNature revision
+        uses: actions/checkout@v6
+        with:
+          repository: PnX-SI/GeoNature
+          ref: 79563cc47babf4d61043fd89fba6770e7721dc93
+          path: ci-geonature
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24.22.1"
+          cache: npm
+          cache-dependency-path: ci-geonature/frontend/package-lock.json
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgdal-dev postgresql-client xvfb libgtk-3-0t64 libgbm1 libnotify4 libnss3 libxss1 libasound2t64 libxtst6 xauth
+
+      - name: Install GeoNature backend
+        working-directory: ci-geonature
+        env:
+          UV_PROJECT_ENVIRONMENT: backend/venv
+        run: |
+          uv sync --locked --extra tests --extra lint
+          printf '%s\n' "$PWD/backend/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install modules and prepare the test database
+        working-directory: ci-geonature
+        env:
+          PGPASSWORD: geonatadmin
+        run: |
+          # This image ships a preloaded geonature2db; POSTGRES_DB does not rename it.
+          psql -h 127.0.0.1 -U geonatadmin -d postgres -v ON_ERROR_STOP=1 \
+            -c 'ALTER DATABASE geonature2db RENAME TO geonature_individuals_e2e'
+          psql -h 127.0.0.1 -U geonatadmin -d geonature_individuals_e2e -v ON_ERROR_STOP=1 \
+            -f install/assets/db/add_pg_extensions.sql
+          geonature install-gn-module contrib/occtax OCCTAX --build=false --upgrade-db=false
+          geonature install-gn-module contrib/gn_module_occhab OCCHAB --build=false --upgrade-db=false
+          geonature install-gn-module contrib/gn_module_validation VALIDATION --build=false --upgrade-db=false
+          geonature install-gn-module "$GITHUB_WORKSPACE" INDIVIDUALS --build=false --upgrade-db=false
+          geonature db upgrade cypress-samples-test@head
+          geonature db autoupgrade
+          geonature upgrade-modules-db INDIVIDUALS
+          geonature db upgrade individuals-e2e-samples@head
+          geonature permissions supergrant --group --nom Grp_admin --yes
+
+      - name: Install frontend and Cypress from the GeoNature lockfile
+        working-directory: ci-geonature/frontend
+        run: |
+          npm ci
+          printf '{"API_ENDPOINT":"%s"}\n' "${API_ENDPOINT%/}" > src/assets/config.json
+          ./node_modules/.bin/cypress verify
+
+      - name: Start GeoNature and run the Individuals specs
+        working-directory: ci-geonature
+        env:
+          E2E_LOGS: ${{ runner.temp }}/individuals-e2e
+        run: |
+          mkdir -p "$E2E_LOGS"
+          GEONATURE_INDIVIDUALS_CONFIG_FILE="$GITHUB_WORKSPACE/frontend/cypress/individuals-e2e.toml" \
+            FLASK_DEBUG=0 geonature dev-back --host 127.0.0.1 > "$E2E_LOGS/backend.log" 2>&1 &
+          celery -A geonature.celery_app:app worker --pool=solo --loglevel=WARNING > "$E2E_LOGS/celery.log" 2>&1 &
+          npm --prefix frontend run start -- --host 127.0.0.1 > "$E2E_LOGS/frontend.log" 2>&1 &
+
+          for url in "${API_ENDPOINT}healthz" http://127.0.0.1:4200/; do
+            timeout 300 bash -c 'until curl -fsS --max-time 5 -o /dev/null "$1"; do sleep 3; done' _ "$url"
+          done
+
+          GEONATURE_FRONTEND="$PWD/frontend" npm --prefix frontend run cypress:run -- \
+            --project "$GITHUB_WORKSPACE/frontend" --browser electron
+
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: individuals-e2e-diagnostics
+          path: |
+            ${{ runner.temp }}/individuals-e2e
+            frontend/cypress/screenshots
+          if-no-files-found: ignore
+          retention-days: 7
